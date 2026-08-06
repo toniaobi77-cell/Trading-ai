@@ -1,4 +1,5 @@
 import streamlit as st
+from utils.styles import apply_theme
 import base64
 
 # ----------------------------
@@ -9,8 +10,8 @@ st.set_page_config(
     page_icon="🐉",
     layout="wide",
 )
-
-# ----------------------------
+apply_theme()
+# ---------------------------
 # BACKGROUND FUNCTION
 # ----------------------------
 def set_background(image_file):
