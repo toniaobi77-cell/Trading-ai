@@ -194,7 +194,7 @@ This is educational chart analysis, not personalized financial advice.
 """
 
                 response = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.6-flash",
                     contents=[
                         prompt,
                         image
@@ -283,7 +283,7 @@ Do not provide personalized financial instructions.
 """
 
                 response = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.6-flash",
                     contents=[
                         chat_prompt,
                         image
