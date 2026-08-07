@@ -1,4 +1,6 @@
 import streamlit as st
+from google import genai
+from PIL import Image
 
 # --------------------------------------------------
 # PAGE CONFIG
@@ -10,90 +12,66 @@ st.set_page_config(
     layout="wide"
 )
 
-# --------------------------------------------------
-# HEADER
-# --------------------------------------------------
-
 st.title("🧠 AXEL PRIME AI Analyzer")
-st.caption("Professional chart analysis workspace")
+st.caption("Gemini-powered chart learning and technical analysis")
 
 st.divider()
+
+# --------------------------------------------------
+# GEMINI CLIENT
+# --------------------------------------------------
+
+try:
+    api_key = st.secrets["GEMINI_API_KEY"]
+    client = genai.Client(api_key=api_key)
+    gemini_ready = True
+except Exception:
+    client = None
+    gemini_ready = False
 
 # --------------------------------------------------
 # SESSION STATE
 # --------------------------------------------------
 
-if "analysis_result" not in st.session_state:
-    st.session_state.analysis_result = None
-
-if "chart_uploaded" not in st.session_state:
-    st.session_state.chart_uploaded = False
+if "analysis" not in st.session_state:
+    st.session_state.analysis = None
 
 # --------------------------------------------------
-# MAIN LAYOUT
+# CHART + SETTINGS
 # --------------------------------------------------
 
 chart_col, settings_col = st.columns([2.2, 1])
-
-# --------------------------------------------------
-# CHART UPLOAD
-# --------------------------------------------------
 
 with chart_col:
 
     st.subheader("📤 Trading Chart")
 
     uploaded_file = st.file_uploader(
-        "Upload your chart screenshot",
-        type=["png", "jpg", "jpeg"],
-        help="Upload a clear trading chart for analysis."
+        "Upload a chart screenshot",
+        type=["png", "jpg", "jpeg"]
     )
 
-    if uploaded_file is not None:
+    if uploaded_file:
 
-        st.session_state.chart_uploaded = True
+        image = Image.open(uploaded_file)
 
         st.image(
-            uploaded_file,
-            caption="Uploaded Trading Chart",
+            image,
+            caption="Uploaded Chart",
             use_container_width=True
         )
-
-    else:
-        st.info(
-            "Upload a chart screenshot to prepare an analysis."
-        )
-
-# --------------------------------------------------
-# ANALYSIS SETTINGS
-# --------------------------------------------------
 
 with settings_col:
 
     st.subheader("⚙️ Analysis Settings")
 
     timeframe = st.selectbox(
-        "Chart Timeframe",
-        [
-            "M15",
-            "M30",
-            "H1",
-            "H4",
-            "D1"
-        ],
-        index=0
+        "Timeframe",
+        ["M15", "M30", "H1", "H4", "D1"]
     )
 
-    strategy_mode = st.radio(
-        "Strategy Mode",
-        [
-            "Single Strategy",
-            "Double Strategy"
-        ]
-    )
-
-    strategy_1 = st.selectbox(
-        "Primary Strategy",
+    strategy = st.selectbox(
+        "Analysis Method",
         [
             "Support & Resistance",
             "Smart Money Concepts (SMC)",
@@ -103,22 +81,6 @@ with settings_col:
         ]
     )
 
-    if strategy_mode == "Double Strategy":
-
-        strategy_2 = st.selectbox(
-            "Confirmation Strategy",
-            [
-                "Support & Resistance",
-                "Smart Money Concepts (SMC)",
-                "Price Action",
-                "Mathematical Analysis",
-                "Indicators"
-            ]
-        )
-
-    else:
-        strategy_2 = None
-
 st.divider()
 
 # --------------------------------------------------
@@ -127,11 +89,11 @@ st.divider()
 
 st.subheader("🔍 Analysis Components")
 
-option1, option2, option3 = st.columns(3)
+col1, col2, col3 = st.columns(3)
 
-with option1:
-    trend_analysis = st.checkbox(
-        "📈 Trend Analysis",
+with col1:
+    trend = st.checkbox(
+        "📈 Trend / Direction",
         value=True
     )
 
@@ -140,174 +102,201 @@ with option1:
         value=True
     )
 
-with option2:
-    price_action = st.checkbox(
-        "🕯️ Price Action",
+with col2:
+    candlesticks = st.checkbox(
+        "🕯️ Candlestick Patterns",
         value=True
     )
 
-    market_structure = st.checkbox(
+    structure = st.checkbox(
         "🏗️ Market Structure",
         value=True
     )
 
-with option3:
-    entry_setup = st.checkbox(
-        "🎯 Entry Setup",
+with col3:
+    mathematics = st.checkbox(
+        "🧮 Mathematical Analysis",
         value=True
     )
 
-    risk_management = st.checkbox(
-        "🛡️ Risk Management",
+    explanations = st.checkbox(
+        "📚 Educational Explanation",
         value=True
     )
 
 st.divider()
 
 # --------------------------------------------------
-# ANALYZE BUTTON
+# GEMINI ANALYSIS
 # --------------------------------------------------
 
-st.subheader("🤖 AI Analysis")
+st.subheader("🤖 Gemini Analysis")
 
 if st.button(
-    "🚀 Analyze Chart",
-    use_container_width=True,
-    type="primary"
+    "🔎 Analyze Chart",
+    type="primary",
+    use_container_width=True
 ):
 
-    if uploaded_file is None:
+    if not gemini_ready:
+
+        st.error(
+            "Gemini is not connected. Check your GEMINI_API_KEY "
+            "in Streamlit Secrets."
+        )
+
+    elif uploaded_file is None:
 
         st.warning(
-            "Please upload a trading chart before starting the analysis."
+            "Please upload a chart screenshot first."
         )
 
     else:
 
-        st.session_state.analysis_result = "ready"
+        with st.spinner("AXEL PRIME is analyzing the chart..."):
 
-        st.success(
-            "Chart received successfully. The AI engine is ready for integration."
-        )
+            try:
+
+                image = Image.open(uploaded_file)
+
+                prompt = f"""
+You are AXEL PRIME, an educational technical-analysis assistant.
+
+Analyze the uploaded trading chart as a visual learning exercise.
+
+Timeframe: {timeframe}
+Analysis method: {strategy}
+
+Focus on the following:
+
+Trend/direction: {trend}
+Support and resistance: {support_resistance}
+Candlestick patterns: {candlesticks}
+Market structure: {structure}
+Mathematical observations: {mathematics}
+Educational explanations: {explanations}
+
+Provide a structured response containing:
+
+1. Chart overview
+2. Trend observations
+3. Visible support and resistance
+4. Market-structure observations
+5. Candlestick observations
+6. Mathematical observations where applicable
+7. Explanation of the selected analysis method
+8. Important uncertainties or limitations in the chart
+
+Do not invent prices or information that cannot be clearly observed
+in the uploaded image.
+
+This is educational chart analysis, not personalized financial advice.
+"""
+
+                response = client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=[
+                        prompt,
+                        image
+                    ]
+                )
+
+                st.session_state.analysis = response.text
+
+            except Exception as e:
+
+                st.error(
+                    f"Gemini analysis failed: {str(e)}"
+                )
 
 # --------------------------------------------------
 # RESULTS
 # --------------------------------------------------
 
-st.divider()
+if st.session_state.analysis:
 
-st.subheader("📊 Analysis Overview")
+    st.divider()
 
-metric1, metric2, metric3, metric4 = st.columns(4)
+    st.subheader("📋 AXEL PRIME Analysis")
 
-metric1.metric(
-    "Trend",
-    "Waiting"
-)
-
-metric2.metric(
-    "Confidence",
-    "--"
-)
-
-metric3.metric(
-    "Risk : Reward",
-    "--"
-)
-
-metric4.metric(
-    "Setup",
-    "Waiting"
-)
-
-# --------------------------------------------------
-# TRADE PLAN
-# --------------------------------------------------
-
-st.subheader("🎯 Trade Plan")
-
-entry_col, sl_col, tp1_col, tp2_col = st.columns(4)
-
-entry_col.metric(
-    "Entry",
-    "--"
-)
-
-sl_col.metric(
-    "Stop Loss",
-    "--"
-)
-
-tp1_col.metric(
-    "TP1",
-    "--"
-)
-
-tp2_col.metric(
-    "TP2",
-    "--"
-)
-
-# --------------------------------------------------
-# ANALYSIS DETAILS
-# --------------------------------------------------
-
-st.subheader("📋 Analysis Report")
-
-report_tabs = st.tabs(
-    [
-        "Market Structure",
-        "Trade Setup",
-        "Reasoning",
-        "Risk"
-    ]
-)
-
-with report_tabs[0]:
-
-    st.info(
-        "AI market-structure analysis will appear here."
+    st.markdown(
+        st.session_state.analysis
     )
 
-with report_tabs[1]:
+else:
 
     st.info(
-        "AI entry, stop-loss and take-profit analysis will appear here."
-    )
-
-with report_tabs[2]:
-
-    st.info(
-        "The AI will explain the reasoning behind the setup here."
-    )
-
-with report_tabs[3]:
-
-    st.info(
-        "Risk-to-reward and trade-risk analysis will appear here."
+        "Upload a chart and select **Analyze Chart** "
+        "to begin."
     )
 
 # --------------------------------------------------
-# AI CHAT
+# CHAT
 # --------------------------------------------------
 
 st.divider()
 
 st.subheader("💬 Ask AXEL PRIME")
 
-st.caption(
-    "Ask follow-up questions about the uploaded chart once the AI engine is connected."
-)
-
 question = st.chat_input(
-    "Ask AXEL PRIME about this chart..."
+    "Ask a question about the chart..."
 )
 
 if question:
 
     st.chat_message("user").write(question)
 
-    st.chat_message("assistant").write(
-        "The AI engine is not connected yet. "
-        "Once the API is connected, AXEL PRIME will answer questions about your chart."
+    if not gemini_ready:
+
+        st.chat_message("assistant").write(
+            "Gemini is not connected. Check your Streamlit Secrets."
+        )
+
+    elif uploaded_file is None:
+
+        st.chat_message("assistant").write(
+            "Please upload a chart first."
+        )
+
+    else:
+
+        with st.spinner("Thinking..."):
+
+            try:
+
+                image = Image.open(uploaded_file)
+
+                chat_prompt = f"""
+You are AXEL PRIME, an educational technical-analysis assistant.
+
+Answer this question about the uploaded chart:
+
+{question}
+
+Use only information that can reasonably be observed
+from the chart.
+
+Explain the reasoning clearly and mention uncertainty
+when the image does not provide enough information.
+
+Do not provide personalized financial instructions.
+"""
+
+                response = client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=[
+                        chat_prompt,
+                        image
+                    ]
+                )
+
+                st.chat_message("assistant").write(
+                    response.text
+                )
+
+            except Exception as e:
+
+                st.chat_message("assistant").error(
+                    f"Gemini error: {str(e)}"
     )
+        
